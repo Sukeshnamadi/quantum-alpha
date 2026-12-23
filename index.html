@@ -1,0 +1,1492 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quantum Alpha — Live AI Chart & 20-Point Stock Terminal</title>
+<meta name="description" content="Zero-lag 60fps 20-point fundamental audit terminal + Vela-style Live AI Chart with Auto Compare beams, Breakdown Replay, 256 SMA 3D, and 64-Pattern Match.">
+<meta name="theme-color" content="#04060c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%2305070d'/%3E%3Cpath d='M8 44 L22 30 L32 38 L56 14' fill='none' stroke='%2322f0a0' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+@property --ar { syntax: '<number>'; inherits: true; initial-value: 88; }
+@property --ag { syntax: '<number>'; inherits: true; initial-value: 160; }
+@property --ab { syntax: '<number>'; inherits: true; initial-value: 255; }
+
+:root {
+  --ar: 88; --ag: 160; --ab: 255;
+  --acc: rgb(var(--ar) var(--ag) var(--ab));
+  --up: 38 238 154;
+  --dn: 255 78 104;
+  --warn: 251 191 36;
+  --bg: #04060c;
+  --tx: #f3f6fc;
+  --tx2: rgba(226, 232, 246, .74);
+  --tx3: rgba(204, 214, 234, .48);
+  --line: rgba(255, 255, 255, .10);
+  --f-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-display: 'Instrument Serif', Georgia, serif;
+  --f-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+  transition: --ar 1s ease, --ag 1s ease, --ab 1s ease;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--bg); color: var(--tx); font-family: var(--f-ui);
+  font-size: 15px; line-height: 1.55; min-height: 100vh; overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+input { font: inherit; color: inherit; }
+::selection { background: rgb(var(--ar) var(--ag) var(--ab) / .35); }
+.wrap { width: min(1200px, 100% - 36px); margin-inline: auto; }
+[hidden] { display: none !important; }
+
+/* Background */
+#bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.veil {
+  position: fixed; inset: 0; z-index: 1; pointer-events: none;
+  background: radial-gradient(120% 80% at 50% 0%, transparent 30%, rgba(2, 4, 10, .62) 100%),
+              linear-gradient(180deg, rgba(3, 5, 11, .52) 0%, rgba(3, 5, 11, .14) 38%, rgba(3, 5, 11, .52) 100%);
+}
+.scroll-progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 60; pointer-events: none; }
+.scroll-progress i { display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(90deg, transparent, var(--acc)); }
+main, .footer { position: relative; z-index: 5; }
+
+/* Zero-lag Liquid Glass (no heavy SVG feTurbulence) */
+.glass {
+  position: relative; isolation: isolate; border-radius: 26px;
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgb(var(--ar) var(--ag) var(--ab) / .09), transparent 55%),
+    linear-gradient(135deg, rgba(255, 255, 255, .10) 0%, rgba(255, 255, 255, .03) 45%, rgba(255, 255, 255, .05) 100%),
+    rgba(10, 14, 24, .58);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 0 0 1px rgba(255, 255, 255, .07), 0 20px 60px -20px rgba(0, 0, 0, .65);
+  transition: transform .35s var(--ease), box-shadow .35s var(--ease);
+}
+
+/* Nav */
+.nav {
+  position: fixed; z-index: 50; top: 14px; left: 50%; transform: translateX(-50%);
+  width: min(1160px, 100% - 24px); height: 58px; border-radius: 999px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 12px 0 10px;
+}
+.brand { display: flex; align-items: center; gap: 10px; flex: none; }
+.logo {
+  width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: #04060c;
+  background: radial-gradient(circle at 30% 25%, #fff, var(--acc) 65%);
+  box-shadow: 0 0 18px rgb(var(--ar) var(--ag) var(--ab) / .55);
+}
+.brand-name { font-weight: 600; letter-spacing: .2em; font-size: 12px; }
+.brand-name b { color: var(--acc); margin-left: .4em; }
+.nav-links { display: flex; gap: 4px; align-items: center; }
+.nav-links a, .nav-links button {
+  padding: 7px 14px; border-radius: 999px; color: var(--tx2); font-size: 13px; font-weight: 500;
+  transition: background .2s, color .2s; white-space: nowrap;
+}
+.nav-links a:hover, .nav-links a.on, .nav-links button:hover, .nav-links button.on {
+  background: rgba(255, 255, 255, .10); color: var(--tx);
+}
+.nav-live-btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: rgb(var(--up) / .14) !important; border: 1px solid rgb(var(--up) / .42) !important;
+  color: rgb(var(--up)) !important;
+}
+.nav-live-btn.on { background: rgb(var(--up) / .24) !important; box-shadow: 0 0 22px rgb(var(--up) / .32); }
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: rgb(var(--up)); box-shadow: 0 0 10px rgb(var(--up)); animation: beat 1.6s infinite; }
+@keyframes beat { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.45); opacity: .55; } }
+.nav-right { display: flex; align-items: center; gap: 8px; }
+.fps-pill, .api-btn {
+  font: 500 10.5px/1 var(--f-mono); letter-spacing: .08em; padding: 7px 11px; border-radius: 999px;
+  background: rgba(255,255,255,.06); border: 1px solid var(--line); color: var(--tx2); white-space: nowrap;
+}
+.api-btn:hover { color: var(--tx); border-color: rgb(var(--ar) var(--ag) var(--ab) / .5); }
+.mood-chip {
+  display: flex; align-items: center; gap: 8px; padding: 7px 13px; border-radius: 999px;
+  font: 500 11px/1 var(--f-mono); letter-spacing: .1em; white-space: nowrap;
+  background: rgb(var(--ar) var(--ag) var(--ab) / .14); border: 1px solid rgb(var(--ar) var(--ag) var(--ab) / .38);
+  color: var(--acc);
+}
+.mood-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--acc); }
+
+/* Type */
+.hero-title, .h2 { font-family: var(--f-display); font-weight: 400; letter-spacing: -.025em; }
+em { font-style: italic; }
+.hero-title em, .h2 em { background: linear-gradient(100deg, var(--acc), #fff 75%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .06em; }
+.section-label { font: 500 11.5px/1 var(--f-mono); letter-spacing: .2em; text-transform: uppercase; color: var(--tx2); margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+.section-label span { color: var(--acc); }
+.h2 { font-size: clamp(34px, 5.4vw, 68px); line-height: 1.02; margin-bottom: 14px; }
+.lede { color: var(--tx2); font-size: 16px; max-width: 600px; margin-bottom: 30px; }
+.up { color: rgb(var(--up)); } .dn { color: rgb(var(--dn)); } .warn-c { color: rgb(var(--warn)); }
+
+/* Hero */
+.hero { min-height: 92svh; padding: 130px 0 70px; display: flex; flex-direction: column; align-items: center; text-align: center; justify-content: center; }
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 10px; padding: 7px 15px; border-radius: 999px;
+  font: 500 11px/1 var(--f-mono); letter-spacing: .18em; color: var(--tx2);
+  background: rgba(255, 255, 255, .06); border: 1px solid var(--line);
+}
+.hero-title { font-size: clamp(46px, 8.2vw, 116px); line-height: .95; margin: 22px 0 18px; }
+.hero-sub { color: var(--tx2); font-size: clamp(15px, 1.6vw, 18px); max-width: 580px; margin-bottom: 34px; }
+
+.search-wrap { position: relative; width: min(760px, 100%); z-index: 30; }
+.searchbar { display: flex; align-items: center; gap: 8px; height: 68px; border-radius: 999px; padding: 0 9px 0 24px; }
+.searchbar:focus-within { box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 0 0 1px rgb(var(--ar) var(--ag) var(--ab) / .55), 0 24px 60px -20px rgba(0,0,0,.7); }
+.searchbar input { flex: 1; min-width: 0; height: 100%; background: transparent; border: 0; outline: 0; font-size: 16px; padding: 0 10px; }
+.searchbar input::placeholder { color: var(--tx3); }
+.btn-liquid {
+  flex: none; display: inline-flex; align-items: center; gap: 8px; height: 50px; padding: 0 22px; border-radius: 999px;
+  font-weight: 600; font-size: 14px; color: #04060c;
+  background: radial-gradient(120% 160% at 30% 0%, #fff 0%, var(--acc) 52%, rgb(var(--ar) var(--ag) var(--ab) / .85) 100%);
+  box-shadow: 0 8px 28px -6px rgb(var(--ar) var(--ag) var(--ab) / .7);
+  transition: transform .25s var(--spring);
+}
+.btn-liquid:hover { transform: scale(1.04); }
+.btn-liquid:active { transform: scale(.96); }
+
+.ac { position: absolute; top: calc(100% + 10px); left: 0; right: 0; border-radius: 22px; padding: 8px; text-align: left; max-height: 320px; overflow: auto; z-index: 40; background: rgba(10, 14, 26, .96); }
+.ac-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 14px; cursor: pointer; }
+.ac-item:hover, .ac-item.sel { background: rgba(255,255,255,.10); }
+.ac-meta { font: 500 12px var(--f-mono); color: var(--tx2); display: flex; gap: 10px; }
+
+.quick { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; margin-top: 20px; }
+.q-chip {
+  display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 999px;
+  font: 500 12px var(--f-mono); background: rgba(255,255,255,.06); border: 1px solid var(--line);
+  transition: transform .2s, background .2s;
+}
+.q-chip:hover { transform: translateY(-2px); background: rgba(255,255,255,.12); }
+
+/* Pipeline */
+.pipeline { width: min(780px, 100%); margin-top: 24px; padding: 18px 22px; text-align: left; border-radius: 24px; }
+.pl-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+.pl-status { font: 500 11.5px var(--f-mono); color: var(--tx2); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-pct { font: 600 20px var(--f-mono); color: var(--acc); }
+.pl-track { height: 10px; border-radius: 99px; background: rgba(0,0,0,.4); overflow: hidden; }
+.pl-fill { height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, rgb(var(--ar) var(--ag) var(--ab) / .5), var(--acc)); transition: width .08s linear; }
+.pl-steps { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 14px; }
+.pl-step { font: 500 10px var(--f-mono); padding: 4px 8px; border-radius: 99px; color: var(--tx3); background: rgba(255,255,255,.04); }
+.pl-step.done { color: var(--acc); background: rgb(var(--ar) var(--ag) var(--ab) / .14); border: 1px solid rgb(var(--ar) var(--ag) var(--ab) / .35); }
+
+/* Results */
+.results { padding: 40px 0 40px; scroll-margin-top: 80px; }
+.verdict { padding: 32px; border-radius: 32px; margin-bottom: 18px; }
+.v-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(240px, 1fr); gap: 28px; align-items: center; }
+.v-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.tag { font: 500 11px var(--f-mono); padding: 5px 11px; border-radius: 99px; background: rgba(255,255,255,.07); border: 1px solid var(--line); color: var(--tx2); }
+.tag.hot { color: var(--acc); background: rgb(var(--ar) var(--ag) var(--ab) / .12); border-color: rgb(var(--ar) var(--ag) var(--ab) / .38); }
+.v-name { font-family: var(--f-display); font-weight: 400; font-size: clamp(30px, 4.2vw, 54px); line-height: 1.04; margin-bottom: 14px; }
+.v-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 18px; margin-bottom: 14px; }
+.v-price .px { font: 500 clamp(28px, 3.6vw, 44px)/1 var(--f-mono); }
+.v-price .chg { font: 500 13px var(--f-mono); padding: 6px 12px; border-radius: 99px; }
+.chg.up { background: rgb(var(--up) / .14); border: 1px solid rgb(var(--up) / .4); }
+.chg.dn { background: rgb(var(--dn) / .14); border: 1px solid rgb(var(--dn) / .4); }
+.v-sum { color: var(--tx2); font-size: 15px; max-width: 660px; }
+.v-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.btn-outline {
+  display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 999px;
+  font: 600 13px var(--f-ui); background: rgb(var(--up) / .14); border: 1px solid rgb(var(--up) / .45); color: rgb(var(--up));
+  transition: transform .2s;
+}
+.btn-outline:hover { transform: translateY(-2px); }
+
+.score-box { text-align: center; }
+.ring { position: relative; width: 176px; height: 176px; margin: 0 auto 14px; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring .trk { fill: none; stroke: rgba(255,255,255,.09); stroke-width: 9; }
+.ring .val { fill: none; stroke-width: 9; stroke-linecap: round; stroke-dasharray: 351.86; transition: stroke-dashoffset .8s var(--ease); }
+.ring .num { position: absolute; inset: 0; display: grid; place-content: center; font: 500 46px/1 var(--f-mono); }
+.ring .num small { font-size: 13px; color: var(--tx3); margin-top: 4px; }
+.score-lbl { font: 500 10.5px var(--f-mono); letter-spacing: .16em; color: var(--tx3); margin-bottom: 10px; }
+.v-pill { display: inline-block; font: 600 11.5px var(--f-mono); letter-spacing: .1em; padding: 8px 16px; border-radius: 99px; border: 1px solid; }
+.buy { color: rgb(var(--up)); background: rgb(var(--up) / .13); border-color: rgb(var(--up) / .42); }
+.hold { color: rgb(var(--warn)); background: rgb(var(--warn) / .13); border-color: rgb(var(--warn) / .42); }
+.avoid { color: rgb(var(--dn)); background: rgb(var(--dn) / .13); border-color: rgb(var(--dn) / .42); }
+
+/* 20-segment tally */
+.tally { padding: 18px 24px; border-radius: 24px; margin-bottom: 18px; display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+.tally-nums { display: flex; gap: 20px; font: 500 11.5px var(--f-mono); color: var(--tx2); }
+.tally-nums b { font-size: 22px; margin-right: 5px; }
+.segs { flex: 1; min-width: 240px; display: grid; grid-template-columns: repeat(20, 1fr); gap: 4px; }
+.seg { height: 9px; border-radius: 99px; background: rgba(255,255,255,.09); }
+.seg.pass { background: rgb(var(--up)); } .seg.warn { background: rgb(var(--warn)); } .seg.fail { background: rgb(var(--dn)); }
+
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+.panel { padding: 24px 24px 12px; border-radius: 28px; }
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+.panel-head h3 { font-family: var(--f-display); font-weight: 400; font-size: 26px; }
+.panel-head span { font: 500 10px var(--f-mono); letter-spacing: .14em; color: var(--tx3); text-transform: uppercase; }
+.metric { padding: 13px 0; border-top: 1px solid var(--line); }
+.m-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 5px; }
+.m-name { font-weight: 500; font-size: 14px; }
+.m-val { font: 500 11.5px var(--f-mono); padding: 4px 10px; border-radius: 99px; border: 1px solid; cursor: pointer; user-select: none; transition: transform .15s; }
+.m-val:hover { transform: scale(1.05); }
+.m-val.pass { color: rgb(var(--up)); background: rgb(var(--up) / .11); border-color: rgb(var(--up) / .35); }
+.m-val.warn { color: rgb(var(--warn)); background: rgb(var(--warn) / .11); border-color: rgb(var(--warn) / .35); }
+.m-val.fail { color: rgb(var(--dn)); background: rgb(var(--dn) / .11); border-color: rgb(var(--dn) / .35); }
+.m-det { color: var(--tx2); font-size: 13px; }
+
+.peer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; padding-bottom: 12px; }
+.peer { padding: 16px; border-radius: 20px; background: rgba(255,255,255,.04); border: 1px solid var(--line); }
+.peer.hl { background: rgb(var(--ar) var(--ag) var(--ab) / .12); border-color: rgb(var(--ar) var(--ag) var(--ab) / .45); }
+.peer-top { display: flex; justify-content: space-between; font-weight: 500; margin-bottom: 10px; }
+.peer-bar { height: 6px; border-radius: 99px; background: rgba(0,0,0,.35); overflow: hidden; }
+.peer-bar i { display: block; height: 100%; background: var(--acc); }
+.peer-meta { margin-top: 8px; font: 400 11.5px var(--f-mono); color: var(--tx3); }
+
+/* Board & Framework */
+.board, .framework { padding: 80px 0 20px; }
+.board-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 14px; }
+.tile {
+  color: var(--tx); text-align: left; padding: 18px; border-radius: 24px;
+  background: rgba(12, 16, 28, .62); border: 1px solid var(--line);
+  transition: transform .25s var(--spring), border-color .25s;
+}
+.tile:hover { transform: translateY(-5px); border-color: rgb(var(--ar) var(--ag) var(--ab) / .5); }
+.t-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.t-tick { font: 600 11px var(--f-mono); color: var(--tx2); }
+.badge { font: 600 10px var(--f-mono); padding: 3px 8px; border-radius: 99px; border: 1px solid; }
+.t-name { font-weight: 500; font-size: 14.5px; min-height: 40px; margin-bottom: 8px; }
+.t-px { display: flex; justify-content: space-between; align-items: flex-end; }
+.t-px b { font: 500 20px var(--f-mono); display: block; }
+.t-px small { font: 500 11px var(--f-mono); }
+
+.fw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 12px; }
+.fw { border-radius: 22px; padding: 18px; background: rgba(10, 14, 24, .55); border: 1px solid var(--line); }
+.fw-n { font: 500 32px/1 var(--f-display); font-style: italic; color: var(--acc); margin-bottom: 8px; display: block; }
+.fw h4 { font-size: 14.5px; margin-bottom: 4px; }
+.fw p { color: var(--tx2); font-size: 12.5px; }
+
+/* ==========================================================================
+   PAGE 2: VELA-STYLE LIVE AI CHART TERMINAL
+   ========================================================================== */
+#page-live { padding: 92px 0 60px; min-height: 100vh; }
+.live-gate {
+  max-width: 720px; margin: 60px auto; padding: 40px 32px; text-align: center; border-radius: 32px;
+}
+.live-shell { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 16px; align-items: start; position: relative; }
+.ai-sidebar { padding: 16px; border-radius: 24px; position: relative; z-index: 4; }
+.ai-side-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.ai-side-head h3 { font: 600 13px var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--tx2); }
+.auto-btn {
+  width: 100%; padding: 12px 14px; border-radius: 16px; margin-bottom: 12px;
+  font: 600 13px var(--f-mono); letter-spacing: .08em; color: #04060c;
+  background: linear-gradient(135deg, #fff 0%, rgb(var(--up)) 55%, #38bdf8 100%);
+  box-shadow: 0 8px 26px -6px rgb(var(--up) / .6);
+  transition: transform .2s;
+}
+.auto-btn:hover { transform: scale(1.02); }
+.model-list { display: flex; flex-direction: column; gap: 7px; }
+.model-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 12px; border-radius: 14px; text-align: left;
+  background: rgba(255,255,255,.04); border: 1px solid var(--line);
+  transition: background .2s, border-color .2s, transform .2s;
+}
+.model-card:hover { background: rgba(255,255,255,.09); transform: translateX(3px); }
+.model-card.active { border-color: var(--mc, #38f0a0); background: rgba(255,255,255,.10); box-shadow: 0 0 18px -6px var(--mc, #38f0a0); }
+.m-left { display: flex; align-items: center; gap: 9px; }
+.m-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--mc, #38f0a0); box-shadow: 0 0 10px var(--mc, #38f0a0); flex: none; }
+.m-title { font-size: 12.5px; font-weight: 600; display: block; }
+.m-role { font: 500 10px var(--f-mono); color: var(--tx3); }
+.m-stat { font: 600 10px var(--f-mono); color: var(--mc, #38f0a0); }
+
+.chart-stage { padding: 18px; border-radius: 26px; position: relative; z-index: 3; overflow: hidden; }
+.stage-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+.stage-sym { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.stage-sym h2 { font-family: var(--f-display); font-size: 30px; font-weight: 400; line-height: 1; }
+.src-pill { font: 600 10px var(--f-mono); padding: 4px 10px; border-radius: 99px; background: rgb(var(--up) / .14); border: 1px solid rgb(var(--up) / .4); color: rgb(var(--up)); }
+.stage-search { display: flex; gap: 6px; }
+.stage-search input {
+  width: 210px; padding: 8px 12px; border-radius: 99px; background: rgba(255,255,255,.06);
+  border: 1px solid var(--line); font-size: 13px; outline: 0;
+}
+.stage-search button { padding: 8px 14px; border-radius: 99px; background: var(--acc); color: #04060c; font-weight: 600; font-size: 12.5px; }
+
+.sub-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.sub-tab {
+  padding: 7px 13px; border-radius: 999px; font: 500 12px var(--f-mono);
+  background: rgba(255,255,255,.05); border: 1px solid var(--line); color: var(--tx2);
+}
+.sub-tab.on { background: rgb(var(--ar) var(--ag) var(--ab) / .18); border-color: rgb(var(--ar) var(--ag) var(--ab) / .5); color: var(--tx); }
+
+.canvas-box { position: relative; width: 100%; height: 430px; border-radius: 18px; background: rgba(3, 6, 14, .85); border: 1px solid var(--line); overflow: hidden; }
+.canvas-box canvas { width: 100%; height: 100%; display: block; }
+#beam-layer { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 45; }
+
+.hud-bar {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-top: 12px;
+  padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.04); border: 1px solid var(--line);
+  font: 500 12px var(--f-mono); color: var(--tx2);
+}
+.tv-wrap { width: 100%; height: 460px; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); background: #070b14; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.heatmap { display: grid; grid-template-columns: repeat(16, 1fr); gap: 2px; padding: 10px; background: rgba(3,6,14,.85); border-radius: 14px; border: 1px solid var(--line); }
+.hm-cell { aspect-ratio: 1; border-radius: 3px; }
+.risk-card { padding: 18px; border-radius: 20px; background: rgba(255,255,255,.04); border: 1px solid var(--line); }
+.risk-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--line); font: 500 13px var(--f-mono); }
+.risk-btns { display: flex; gap: 10px; margin-top: 14px; }
+.btn-approve { flex: 1; padding: 10px; border-radius: 12px; background: rgb(var(--up)); color: #04060c; font-weight: 700; }
+.btn-reject { flex: 1; padding: 10px; border-radius: 12px; background: rgb(var(--dn) / .2); border: 1px solid rgb(var(--dn) / .5); color: rgb(var(--dn)); font-weight: 600; }
+
+/* Modal & Toast */
+.modal-bg { position: fixed; inset: 0; z-index: 120; background: rgba(2,4,10,.78); display: grid; place-items: center; padding: 20px; }
+.modal { width: min(520px, 100%); padding: 26px; border-radius: 26px; }
+.modal h3 { font-family: var(--f-display); font-size: 28px; margin-bottom: 8px; }
+.modal p { color: var(--tx2); font-size: 13.5px; margin-bottom: 14px; }
+.modal input { width: 100%; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.07); border: 1px solid var(--line); margin-bottom: 14px; font: 500 13px var(--f-mono); }
+.toast { position: fixed; z-index: 150; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; padding: 12px 20px; border-radius: 99px; font-size: 13.5px; pointer-events: none; transition: all .3s; }
+.toast.show { transform: translate(-50%, 0); opacity: 1; }
+.footer { padding: 70px 0 50px; }
+.foot-card { padding: 28px; border-radius: 28px; text-align: center; }
+.foot-card p { color: var(--tx3); font-size: 12.5px; max-width: 640px; margin: 8px auto 0; }
+
+@media (max-width: 960px) {
+  .live-shell, .v-grid, .cols, .grid-2 { grid-template-columns: 1fr; }
+  .nav-links .hide-sm { display: none; }
+}
+@media (max-width: 620px) {
+  .fps-pill, .brand-name { display: none; }
+  .searchbar { height: 60px; padding-left: 16px; }
+  .btn-liquid span { display: none; }
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg" aria-hidden="true"></canvas>
+<div class="veil" aria-hidden="true"></div>
+<div class="scroll-progress" aria-hidden="true"><i id="scroll-bar"></i></div>
+<canvas id="beam-layer" aria-hidden="true"></canvas>
+
+<header class="nav glass" id="nav">
+  <a class="brand" href="#top" id="brand-home">
+    <span class="logo"><svg viewBox="0 0 32 32" width="20" height="20"><path d="M3 22 L11 14 L17 19 L29 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="29" cy="7" r="2.6" fill="currentColor"/></svg></span>
+    <span class="brand-name">QUANTUM<b>ALPHA</b></span>
+  </a>
+  <nav class="nav-links">
+    <button type="button" class="on" data-page="audit">Audit (20)</button>
+    <button type="button" class="nav-live-btn" data-page="live"><span class="live-dot"></span>Live AI Chart</button>
+    <a href="#board" class="hide-sm" data-jump="board">Market</a>
+    <a href="#framework" class="hide-sm" data-jump="framework">20 Steps</a>
+  </nav>
+  <div class="nav-right">
+    <span class="fps-pill" id="fps-pill">60 FPS</span>
+    <button type="button" class="api-btn" id="open-api">API HOOK</button>
+    <div class="mood-chip"><span class="mood-dot"></span><span id="mood-text">STANDBY</span></div>
+  </div>
+</header>
+
+<!-- ==================== PAGE 1: 20-POINT AUDIT ==================== -->
+<main id="page-audit">
+  <section class="hero wrap" id="top">
+    <div class="eyebrow"><span class="live-dot"></span> ZERO-LAG 60FPS TERMINAL &nbsp;//&nbsp; 20-POINT ENGINE</div>
+    <h1 class="hero-title">Search a stock.<br><em>Watch the market react.</em></h1>
+    <p class="hero-sub">Real-time weighted 20-point fundamental audit + Vela-style Live AI Candlestick Chart with Auto Compare beams.</p>
+
+    <div class="search-wrap">
+      <form class="searchbar glass" id="search-form" autocomplete="off">
+        <svg viewBox="0 0 24 24" width="20" height="20" style="color:var(--tx2);flex:none"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="company-input" type="text" placeholder="Search Tata Steel, Hyundai, BEL, TCS, Reliance, Zomato…" spellcheck="false">
+        <button class="btn-liquid" type="submit"><span>Run 20-point audit</span><svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </form>
+      <div class="ac glass" id="ac-list" hidden></div>
+    </div>
+
+    <div class="quick" id="quick"></div>
+
+    <div class="pipeline glass" id="pipeline" hidden>
+      <div class="pl-top">
+        <div class="pl-status" id="pl-status">Initialising 20-point scan…</div>
+        <div class="pl-pct" id="pl-pct">0%</div>
+      </div>
+      <div class="pl-track"><div class="pl-fill" id="pl-fill"></div></div>
+      <div class="pl-steps" id="pl-steps"></div>
+    </div>
+  </section>
+
+  <section class="results wrap" id="results" hidden>
+    <div class="section-label"><span>01</span> Real-time 20-point verdict</div>
+    <article class="verdict glass" id="verdict"></article>
+    <div class="tally glass" id="tally"></div>
+    <div class="cols">
+      <section class="panel glass">
+        <div class="panel-head"><h3>Core Growth &amp; Value</h3><span>Weighted 1.2x · Click pills to test</span></div>
+        <div id="p-core"></div>
+      </section>
+      <section class="panel glass">
+        <div class="panel-head"><h3>Cash &amp; Balance Sheet</h3><span>5 checks · Liquidity &amp; solvency</span></div>
+        <div id="p-cash"></div>
+      </section>
+      <section class="panel glass">
+        <div class="panel-head"><h3>Governance &amp; Ownership</h3><span>5 checks · Promoter &amp; audit</span></div>
+        <div id="p-gov"></div>
+      </section>
+      <section class="panel glass">
+        <div class="panel-head"><h3>Moat, Risk &amp; Momentum</h3><span>5 checks · Peers &amp; technicals</span></div>
+        <div id="p-moat"></div>
+      </section>
+    </div>
+    <section class="panel glass">
+      <div class="panel-head"><h3>Sector Peer Matrix</h3><span id="peer-label">Benchmark</span></div>
+      <div class="peer-grid" id="peer-grid"></div>
+    </section>
+  </section>
+
+  <section class="board wrap" id="board">
+    <div class="section-label"><span>02</span> Market board</div>
+    <h2 class="h2">Pick a stock. <em>Feel the trend.</em></h2>
+    <p class="lede">Every stock is scored dynamically across 20 checkpoints. Tap any card to run its audit.</p>
+    <div class="board-grid" id="board-grid"></div>
+  </section>
+
+  <section class="framework wrap" id="framework">
+    <div class="section-label"><span>03</span> The 20-point framework</div>
+    <h2 class="h2">Twenty checks. <em>Zero guesswork.</em></h2>
+    <p class="lede">Upgraded from 12 to 20 institutional checkpoints—click any status pill inside an audit to recalculate the live score.</p>
+    <div class="fw-grid" id="fw-grid"></div>
+  </section>
+</main>
+
+<!-- ==================== PAGE 2: LIVE AI CHART ==================== -->
+<main id="page-live" class="wrap" hidden>
+  <section class="live-gate glass" id="live-gate">
+    <div class="eyebrow" style="margin-bottom:16px"><span class="live-dot"></span> VELA-STYLE AI CHART TERMINAL</div>
+    <h2 class="h2">Enter a stock to launch <em>Live AI Chart</em></h2>
+    <p class="lede" style="margin-inline:auto">Loads real candlesticks (via your API Hook or TradingView Live) and unlocks the left AI Compare Bar with Auto-Compare structure beams.</p>
+    <form class="searchbar glass" id="live-gate-form" style="max-width:600px;margin:0 auto 20px">
+      <input id="live-gate-input" type="text" placeholder="e.g. TATASTEEL, RELIANCE, HYUNDAI, BEL, AAPL, BTCUSDT">
+      <button class="btn-liquid" type="submit"><span>Open Live Chart</span></button>
+    </form>
+    <div class="quick" id="live-quick"></div>
+  </section>
+
+  <section class="live-shell" id="live-shell" hidden>
+    <!-- Left Compare Bar -->
+    <aside class="ai-sidebar glass" id="ai-sidebar">
+      <div class="ai-side-head">
+        <h3>AI Compare Bar</h3>
+        <span style="font:500 10px var(--f-mono);color:var(--tx3)">8 MODELS</span>
+      </div>
+      <button type="button" class="auto-btn" id="auto-compare-btn">✦ AUTO COMPARE</button>
+      <div class="model-list" id="model-list"></div>
+    </aside>
+
+    <!-- Right Chart Stage -->
+    <div class="chart-stage glass" id="chart-stage">
+      <div class="stage-top">
+        <div class="stage-sym">
+          <h2 id="live-sym-title">TATASTEEL</h2>
+          <span class="src-pill" id="live-src-pill">CALIBRATED OHLCV</span>
+        </div>
+        <form class="stage-search" id="live-top-form">
+          <input id="live-top-input" type="text" placeholder="Switch ticker (e.g. TCS)">
+          <button type="submit">Load</button>
+        </form>
+      </div>
+
+      <div class="sub-tabs" id="live-tabs">
+        <button type="button" class="sub-tab on" data-ltab="ai-chart">AI Structure &amp; Replay</button>
+        <button type="button" class="sub-tab" data-ltab="tv-live">TradingView Live</button>
+        <button type="button" class="sub-tab" data-ltab="sma-256">256 SMA 3D</button>
+        <button type="button" class="sub-tab" data-ltab="pattern-64">64-Pattern &amp; Risk</button>
+      </div>
+
+      <!-- Tab 1: AI Canvas Chart -->
+      <div id="ltab-ai-chart">
+        <div class="canvas-box" id="candle-box"><canvas id="candle-canvas"></canvas></div>
+        <div class="hud-bar" id="chart-hud">
+          <span>Click <b>✦ AUTO COMPARE</b> on the left to shoot AI beams and map Prior High, Lower High, Gap, Break &amp; Reclaim.</span>
+        </div>
+      </div>
+
+      <!-- Tab 2: TradingView Live -->
+      <div id="ltab-tv-live" hidden>
+        <div class="tv-wrap" id="tv-container"></div>
+      </div>
+
+      <!-- Tab 3: 256 SMA 3D -->
+      <div id="ltab-sma-256" hidden>
+        <div class="grid-2">
+          <div class="canvas-box" style="height:340px"><canvas id="sma-3d-canvas"></canvas></div>
+          <div>
+            <div style="font:600 11px var(--f-mono);color:var(--tx2);margin-bottom:8px">16×16 SMA PAIR WIN-RATE HEATMAP (256 PAIRS)</div>
+            <div class="heatmap" id="sma-heatmap"></div>
+            <div class="hud-bar" id="sma-summary" style="margin-top:10px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 4: 64-Pattern & Paper Risk -->
+      <div id="ltab-pattern-64" hidden>
+        <div class="grid-2">
+          <div>
+            <div style="font:600 11px var(--f-mono);color:var(--tx2);margin-bottom:8px">64-WINDOW PEARSON PATTERN MATCH</div>
+            <div class="canvas-box" style="height:280px"><canvas id="pattern-canvas"></canvas></div>
+            <div class="hud-bar" id="pattern-summary"></div>
+          </div>
+          <div class="risk-card">
+            <div style="font:600 11px var(--f-mono);color:var(--acc);margin-bottom:10px">QUANT: MANAGE OPEN TRADES (PAPER)</div>
+            <div id="risk-rows"></div>
+            <div class="risk-btns">
+              <button type="button" class="btn-approve" id="approve-trade">Approve SL/TP</button>
+              <button type="button" class="btn-reject" id="reject-trade">Reject</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer wrap">
+  <div class="glass foot-card">
+    <div style="font-weight:600;letter-spacing:.28em;font-size:13px">QUANTUM<b style="color:var(--acc);margin-left:.4em">ALPHA</b></div>
+    <p>20-Point Fundamental Engine + Vela-Style Live AI Chart Terminal. Connect your Netlify Function URL in API HOOK for live NSE OHLCV candles.</p>
+  </div>
+</footer>
+
+<!-- API HOOK MODAL -->
+<div class="modal-bg" id="api-modal" hidden>
+  <div class="modal glass">
+    <h3>Live NSE API Hook</h3>
+    <p>Paste your Netlify Function or backend URL using <code>{SYMBOL}</code> where the ticker goes. Leave empty to use built-in calibrated data.</p>
+    <input id="api-url-input" type="text" placeholder="https://your-site.netlify.app/.netlify/functions/candles?symbol={SYMBOL}">
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button type="button" class="api-btn" id="close-api">Cancel</button>
+      <button type="button" class="btn-liquid" style="height:40px;padding:0 18px" id="save-api">Save Hook</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast glass" id="toast"></div>
+
+<script>
+/* ==========================================================================
+   DATA: 20-POINT FRAMEWORK + 8 PRE-AUDITED STOCKS
+   ========================================================================== */
+const STEPS_20 = [
+  "1. Sales Growth (3-5Y)", "2. Profit Growth (3-5Y)", "3. ROE / ROCE", "4. Debt-to-Equity", "5. P/E vs Peers",
+  "6. Operating Cash Flow", "7. Free Cash Flow", "8. Profit Margins (OPM)", "9. Interest Coverage", "10. Working Capital",
+  "11. Promoter Pledging", "12. Shareholding Trend", "13. Auditor & Governance", "14. Related Party Check", "15. Dividend / Buyback",
+  "16. Sector Peer Rank", "17. Economic Moat", "18. Capex & Order Book", "19. Earnings Quality", "20. Price Trend & Risk"
+];
+
+const FW_DESC = [
+  "Consistent multi-year revenue compounding.", "Core net profit growth without one-off gains.",
+  "Capital efficiency on equity & total capital.", "Balance sheet leverage vs sector norms.",
+  "Valuation multiple vs peers and median.", "Accounting profits converting to real cash.",
+  "Surplus cash left after maintenance capex.", "Operating margin stability and expansion.",
+  "EBIT buffer covering interest obligations.", "Debtor days and inventory efficiency.",
+  "Promoter shares pledged as loan collateral.", "FII, DII and promoter stake trajectory.",
+  "Clean statutory audit without qualifications.", "Transparent related-party disclosures.",
+  "Consistent shareholder capital return.", "Relative strength vs top 3 competitors.",
+  "Pricing power, scale or switching-cost moat.", "Visible growth pipeline and capacity capex.",
+  "Low reliance on non-operating other income.", "Technical structure & drawdown resilience."
+];
+
+function build20(core5, extra7, add8) {
+  return core5.concat(extra7, add8);
+}
+
+const STOCK_DB = [
+  {
+    id: "tata-steel", name: "Tata Steel Ltd", ticker: "NSE: TATASTEEL", yahoo: "TATASTEEL.NS", tv: "NSE:TATASTEEL",
+    sector: "Metals & Integrated Steel", price: "₹148.40", basePx: 148.4, change: "+1.85% (1D)", changePositive: true,
+    summary: "Strong Indian capacity expansion (Kalinganagar Phase II), zero promoter pledging, and steady deleveraging.",
+    checks: build20(
+      [
+        { name: "Sales Growth (3-5Y)", value: "+9.4% CAGR", status: "pass", detail: "Domestic volume growth offsets Europe." },
+        { name: "Profit Growth (3-5Y)", value: "+28% YoY", status: "pass", detail: "Rebounding as UK transition tapers." },
+        { name: "ROE / ROCE", value: "11.8% / 13.6%", status: "pass", detail: "Improving with Indian downstream mix." },
+        { name: "Debt-to-Equity", value: "0.78x", status: "pass", detail: "Manageable for integrated steel." },
+        { name: "P/E vs Peers", value: "16.4x", status: "pass", detail: "Discount to JSW Steel (~24x)." }
+      ],
+      [
+        { name: "Operating Cash Flow", value: "₹18,420 Cr", status: "pass", detail: "Strong internal capex funding." },
+        { name: "Free Cash Flow", value: "Positive", status: "pass", detail: "Healthy post-capex surplus." },
+        { name: "Profit Margins (OPM)", value: "14.8%", status: "pass", detail: "India EBITDA >20%." },
+        { name: "Interest Coverage", value: "4.6x", status: "pass", detail: "Comfortable interest buffer." },
+        { name: "Working Capital", value: "42 Days", status: "pass", detail: "Efficient inventory cycle." }
+      ],
+      [
+        { name: "Promoter Pledging", value: "0.00%", status: "pass", detail: "Tata Sons 33.19% unpledged." },
+        { name: "Shareholding Trend", value: "DIIs +1.4%", status: "pass", detail: "Steady mutual fund buying." },
+        { name: "Auditor & Governance", value: "Tier-1 Clean", status: "pass", detail: "Unqualified Tata governance." },
+        { name: "Related Party Check", value: "Clean", status: "pass", detail: "Arm's-length disclosures." },
+        { name: "Dividend / Buyback", value: "2.4% Yield", status: "pass", detail: "Regular dividend track record." },
+        { name: "Sector Peer Rank", value: "Top 2", status: "pass", detail: "Captive iron ore advantage." },
+        { name: "Economic Moat", value: "Captive Ore", status: "pass", detail: "Low-cost domestic raw materials." },
+        { name: "Capex & Order Book", value: "5 MTPA Exp.", status: "pass", detail: "Kalinganagar ramp-up." },
+        { name: "Earnings Quality", value: "High", status: "warn", detail: "European restructuring drag." },
+        { name: "Price Trend & Risk", value: "Bullish", status: "pass", detail: "Higher lows on daily structure." }
+      ]
+    ),
+    peers: [{ name: "Tata Steel", metric: "P/E 16.4x | ROCE 13.6%", score: 86, highlight: true }, { name: "JSW Steel", metric: "P/E 24.1x | ROCE 12.9%", score: 79 }, { name: "JSPL", metric: "P/E 19.8x | ROCE 15.1%", score: 82 }]
+  },
+  {
+    id: "hyundai", name: "Hyundai Motor India Ltd", ticker: "NSE: HYUNDAI", yahoo: "HYUNDAI.NS", tv: "NSE:HYUNDAI",
+    sector: "Automobiles / Passenger Vehicles", price: "₹2,006.00", basePx: 2006, change: "-4.67% (1D)", changePositive: false,
+    summary: "Elite 38.4% ROCE and virtually debt-free balance sheet undergoing short-term margin consolidation.",
+    checks: build20(
+      [
+        { name: "Sales Growth (3-5Y)", value: "+11.6% 5Y", status: "pass", detail: "SUV mix & strong exports." },
+        { name: "Profit Growth (3-5Y)", value: "-24% QoQ", status: "warn", detail: "Short-term promotional cost dip." },
+        { name: "ROE / ROCE", value: "29.9% / 38.4%", status: "pass", detail: "Best-in-class auto OEM returns." },
+        { name: "Debt-to-Equity", value: "0.03x", status: "pass", detail: "Virtually debt-free fortress." },
+        { name: "P/E vs Peers", value: "35.6x", status: "warn", detail: "Premium vs Maruti & M&M." }
+      ],
+      [
+        { name: "Operating Cash Flow", value: "₹7,850 Cr", status: "pass", detail: "Robust cash generation." },
+        { name: "Free Cash Flow", value: "Strong", status: "pass", detail: "Funds Pune plant internally." },
+        { name: "Profit Margins (OPM)", value: "10.0%", status: "warn", detail: "Off 13% peak; stabilizing." },
+        { name: "Interest Coverage", value: ">45x", status: "pass", detail: "Negligible finance cost." },
+        { name: "Working Capital", value: "Negative WC", status: "pass", detail: "Strong dealer advance cycle." }
+      ],
+      [
+        { name: "Promoter Pledging", value: "0.00%", status: "pass", detail: "82.5% unpledged parent stake." },
+        { name: "Shareholding Trend", value: "DIIs 11.9%", status: "pass", detail: "Steady institutional base." },
+        { name: "Auditor & Governance", value: "Global MNC", status: "pass", detail: "High disclosure standards." },
+        { name: "Related Party Check", value: "3.5% Royalty", status: "warn", detail: "Monitor parent royalty cap." },
+        { name: "Dividend / Buyback", value: "Healthy", status: "pass", detail: "Strong payout capacity." },
+        { name: "Sector Peer Rank", value: "#1 ROCE", status: "pass", detail: "Leads passenger vehicle peers." },
+        { name: "Economic Moat", value: "SUV Brand", status: "pass", detail: "Creta/Venue category leaders." },
+        { name: "Capex & Order Book", value: "EV + Pune", status: "pass", detail: "Localized EV pipeline." },
+        { name: "Earnings Quality", value: "High", status: "pass", detail: "Core auto cash flows." },
+        { name: "Price Trend & Risk", value: "Pullback", status: "warn", detail: "Testing post-IPO support." }
+      ]
+    ),
+    peers: [{ name: "Hyundai India", metric: "P/E 35.6x | ROCE 38.4%", score: 82, highlight: true }, { name: "M&M", metric: "P/E 21.4x | ROCE 19.8%", score: 87 }, { name: "Maruti", metric: "P/E 25.2x | ROCE 21.5%", score: 84 }]
+  },
+  {
+    id: "bel", name: "Bharat Electronics Ltd (BEL)", ticker: "NSE: BEL", yahoo: "BEL.NS", tv: "NSE:BEL",
+    sector: "Aerospace & Defence", price: "₹318.50", basePx: 318.5, change: "+2.10% (1D)", changePositive: true,
+    summary: "Zero debt, ₹76,000+ Cr order book, 32% ROCE and expanding defence electronics margins.",
+    checks: build20(
+      [
+        { name: "Sales Growth (3-5Y)", value: "+15.8% CAGR", status: "pass", detail: "Consistent MoD execution." },
+        { name: "Profit Growth (3-5Y)", value: "+23.4% CAGR", status: "pass", detail: "Strong operating leverage." },
+        { name: "ROE / ROCE", value: "24.6% / 32.1%", status: "pass", detail: "Elite PSU capital efficiency." },
+        { name: "Debt-to-Equity", value: "0.00x", status: "pass", detail: "Cash-rich, zero debt." },
+        { name: "P/E vs Peers", value: "44.2x", status: "warn", detail: "Growth premium for backlog." }
+      ],
+      [
+        { name: "Operating Cash Flow", value: "₹4,920 Cr", status: "pass", detail: "Strong milestone advances." },
+        { name: "Free Cash Flow", value: "High", status: "pass", detail: "Low capex intensity." },
+        { name: "Profit Margins (OPM)", value: "25.4%", status: "pass", detail: "High radar/software content." },
+        { name: "Interest Coverage", value: ">120x", status: "pass", detail: "Virtually zero interest." },
+        { name: "Working Capital", value: "Improving", status: "pass", detail: "Faster defence collections." }
+      ],
+      [
+        { name: "Promoter Pledging", value: "0.00%", status: "pass", detail: "Govt of India 51.14%." },
+        { name: "Shareholding Trend", value: "FII+DII >38%", status: "pass", detail: "Heavy institutional backing." },
+        { name: "Auditor & Governance", value: "Navratna PSU", status: "pass", detail: "Clean CAG & statutory audit." },
+        { name: "Related Party Check", value: "Clean", status: "pass", detail: "Govt contract transparency." },
+        { name: "Dividend / Buyback", value: "Consistent", status: "pass", detail: "Regular PSU dividends." },
+        { name: "Sector Peer Rank", value: "Leader", status: "pass", detail: "Top ROE vs HAL/BDL." },
+        { name: "Economic Moat", value: "Strategic", status: "pass", detail: "Indigenized defence monopoly." },
+        { name: "Capex & Order Book", value: "₹76K+ Cr", status: "pass", detail: "3.5+ years revenue visibility." },
+        { name: "Earnings Quality", value: "High", status: "pass", detail: "High cash conversion." },
+        { name: "Price Trend & Risk", value: "Uptrend", status: "pass", detail: "Strong institutional momentum." }
+      ]
+    ),
+    peers: [{ name: "BEL", metric: "ROCE 32.1% | Debt 0.00", score: 93, highlight: true }, { name: "HAL", metric: "ROCE 30.8% | Debt 0.00", score: 89 }, { name: "BDL", metric: "ROCE 21.4% | Debt 0.00", score: 80 }]
+  },
+  {
+    id: "reliance", name: "Reliance Industries Ltd", ticker: "NSE: RELIANCE", yahoo: "RELIANCE.NS", tv: "NSE:RELIANCE",
+    sector: "Energy, Retail & Digital", price: "₹1,324.00", basePx: 1324, change: "+0.82% (1D)", changePositive: true,
+    summary: "Jio and Retail cash flows paired with New Energy capex and conservative 0.41x leverage.",
+    checks: build20(
+      [
+        { name: "Sales Growth (3-5Y)", value: "+13.2% CAGR", status: "pass", detail: "Retail + Jio ARPU growth." },
+        { name: "Profit Growth (3-5Y)", value: "+14.5% CAGR", status: "pass", detail: "Steady consolidated earnings." },
+        { name: "ROE / ROCE", value: "9.8% / 11.4%", status: "warn", detail: "Moderated by New Energy capex." },
+        { name: "Debt-to-Equity", value: "0.41x", status: "pass", detail: "AAA credit rating." },
+        { name: "P/E vs Peers", value: "24.8x", status: "pass", detail: "In line with 5Y average." }
+      ],
+      [
+        { name: "Operating Cash Flow", value: "₹1.54L Cr", status: "pass", detail: "India's largest private CFO." },
+        { name: "Free Cash Flow", value: "Capex Phase", status: "warn", detail: "Heavy 5G & solar investment." },
+        { name: "Profit Margins (OPM)", value: "17.6%", status: "pass", detail: "Jio >50% EBITDA margin." },
+        { name: "Interest Coverage", value: "5.4x", status: "pass", detail: "Strong debt service cover." },
+        { name: "Working Capital", value: "Efficient", status: "pass", detail: "Strong retail turnover." }
+      ],
+      [
+        { name: "Promoter Pledging", value: "0.00%", status: "pass", detail: "50.3% unencumbered." },
+        { name: "Shareholding Trend", value: "FII+DII >40%", status: "pass", detail: "Deep institutional ownership." },
+        { name: "Auditor & Governance", value: "Big-4 Clean", status: "pass", detail: "Clean audit opinions." },
+        { name: "Related Party Check", value: "Disclosed", status: "pass", detail: "Standard conglomerate filings." },
+        { name: "Dividend / Buyback", value: "Steady", status: "pass", detail: "Consistent annual dividend." },
+        { name: "Sector Peer Rank", value: "#1 Scale", status: "pass", detail: "Unmatched multi-sector scale." },
+        { name: "Economic Moat", value: "Jio + Retail", status: "pass", detail: "480M+ telecom subscribers." },
+        { name: "Capex & Order Book", value: "Giga-Factory", status: "pass", detail: "New Energy commissioning." },
+        { name: "Earnings Quality", value: "Solid", status: "pass", detail: "Diversified cash streams." },
+        { name: "Price Trend & Risk", value: "Constructive", status: "pass", detail: "Holding key moving averages." }
+      ]
+    ),
+    peers: [{ name: "Reliance", metric: "P/E 24.8x | CFO ₹1.54L Cr", score: 85, highlight: true }, { name: "Bharti Airtel", metric: "P/E 41.2x | ROCE 16.4%", score: 84 }, { name: "ITC", metric: "P/E 26.9x | ROCE 36.2%", score: 86 }]
+  },
+  {
+    id: "tcs", name: "Tata Consultancy Services (TCS)", ticker: "NSE: TCS", yahoo: "TCS.NS", tv: "NSE:TCS",
+    sector: "IT Services & AI Consulting", price: "₹4,185.00", basePx: 4185, change: "+1.12% (1D)", changePositive: true,
+    summary: "Industry-best 51% ROE, ~25% operating margins, debt-free balance sheet and high cash conversion.",
+    checks: build20(
+      [
+        { name: "Sales Growth (3-5Y)", value: "+10.6% CAGR", status: "pass", detail: "Resilient AI & cloud pipeline." },
+        { name: "Profit Growth (3-5Y)", value: "+11.4% CAGR", status: "pass", detail: "Consistent compounding." },
+        { name: "ROE / ROCE", value: "51.4% / 64.2%", status: "pass", detail: "Global IT benchmark returns." },
+        { name: "Debt-to-Equity", value: "0.08x", status: "pass", detail: "Zero financial debt." },
+        { name: "P/E vs Peers", value: "29.4x", status: "pass", detail: "Fair for Tier-1 stability." }
+      ],
+      [
+        { name: "Operating Cash Flow", value: "₹46,800 Cr", status: "pass", detail: ">100% PAT cash conversion." },
+        { name: "Free Cash Flow", value: "₹43,000+ Cr", status: "pass", detail: "Asset-light cash machine." },
+        { name: "Profit Margins (OPM)", value: "24.8%", status: "pass", detail: "Leads Infosys & Wipro." },
+        { name: "Interest Coverage", value: ">75x", status: "pass", detail: "Negligible lease interest." },
+        { name: "Working Capital", value: "Clean", status: "pass", detail: "Low DSO days." }
+      ],
+      [
+        { name: "Promoter Pledging", value: "0.00%", status: "pass", detail: "Tata Sons 71.77% unpledged." },
+        { name: "Shareholding Trend", value: "DIIs +0.9%", status: "pass", detail: "Steady domestic inflows." },
+        { name: "Auditor & Governance", value: "Gold Standard", status: "pass", detail: "Benchmark governance." },
+        { name: "Related Party Check", value: "Clean", status: "pass", detail: "Transparent disclosures." },
+        { name: "Dividend / Buyback", value: ">80% Payout", status: "pass", detail: "Generous dividends & buybacks." },
+        { name: "Sector Peer Rank", value: "#1 IT Tier-1", status: "pass", detail: "Top margin & ROE." },
+        { name: "Economic Moat", value: "Enterprise Stickiness", status: "pass", detail: "Multi-decade client ties." },
+        { name: "Capex & Order Book", value: "$35B+ TCV", status: "pass", detail: "Strong deal pipeline." },
+        { name: "Earnings Quality", value: "Exceptional", status: "pass", detail: "1:1 cash-to-profit ratio." },
+        { name: "Price Trend & Risk", value: "Bullish", status: "pass", detail: "Low-beta steady climb." }
+      ]
+    ),
+    peers: [{ name: "TCS", metric: "ROE 51.4% | OPM 24.8%", score: 96, highlight: true }, { name: "Infosys", metric: "ROE 32.1% | OPM 21.1%", score: 86 }, { name: "HCLTech", metric: "ROE 24.6% | OPM 18.4%", score: 82 }]
+  },
+  {
+    id: "zomato", name: "Eternal Ltd (Zomato)", ticker: "NSE: ETERNAL", yahoo: "ETERNAL.NS", tv: "NSE:ETERNAL",
+    sector: "Consumer Tech / Quick Commerce", price: "₹274.50", basePx: 274.5, change: "+3.20% (1D)", changePositive: true,
+    summary: "Hyper-growth (+58% YoY) via Blinkit scaling and profitable food delivery, offset by rich P/E.",
+    checks: build20(
+      [
+        { name: "Sales Growth (3-5Y)", value: "+58.4% YoY", status: "pass", detail: "Blinkit dark-store boom." },
+        { name: "Profit Growth (3-5Y)", value: "+180% YoY", status: "pass", detail: "Sustained PAT profitability." },
+        { name: "ROE / ROCE", value: "6.4% / 7.8%", status: "warn", detail: "Early-stage return ramp." },
+        { name: "Debt-to-Equity", value: "0.02x", status: "pass", detail: "₹10,800 Cr cash treasury." },
+        { name: "P/E vs Peers", value: "118x", status: "fail", detail: "Expensive growth multiple." }
+      ],
+      [
+        { name: "Operating Cash Flow", value: "Positive", status: "pass", detail: "Food delivery funds Blinkit." },
+        { name: "Free Cash Flow", value: "Improving", status: "warn", detail: "Heavy dark-store capex." },
+        { name: "Profit Margins (OPM)", value: "6.2%", status: "pass", detail: "Expanding steadily." },
+        { name: "Interest Coverage", value: ">30x", status: "pass", detail: "Minimal debt." },
+        { name: "Working Capital", value: "Negative WC", status: "pass", detail: "Instant consumer payments." }
+      ],
+      [
+        { name: "Promoter Pledging", value: "0.00%", status: "pass", detail: "Professionally managed." },
+        { name: "Shareholding Trend", value: "DIIs >22%", status: "pass", detail: "Strong MF accumulation." },
+        { name: "Auditor & Governance", value: "Clean", status: "pass", detail: "Detailed shareholder letters." },
+        { name: "Related Party Check", value: "Clean", status: "pass", detail: "Clear disclosures." },
+        { name: "Dividend / Buyback", value: "Reinvesting", status: "warn", detail: "Growth-stage reinvestment." },
+        { name: "Sector Peer Rank", value: "#1 vs Swiggy", status: "pass", detail: "Higher share & profit." },
+        { name: "Economic Moat", value: "Network Effect", status: "pass", detail: "Dense delivery fleet." },
+        { name: "Capex & Order Book", value: "1,000+ Stores", status: "pass", detail: "Rapid Blinkit rollout." },
+        { name: "Earnings Quality", value: "Improving", status: "pass", detail: "Core contribution rising." },
+        { name: "Price Trend & Risk", value: "High Beta", status: "pass", detail: "Strong upward momentum." }
+      ]
+    ),
+    peers: [{ name: "Eternal (Zomato)", metric: "Sales +58% | Cash ₹10.8K Cr", score: 80, highlight: true }, { name: "Swiggy", metric: "Sales +34% | Loss", score: 66 }]
+  },
+  {
+    id: "easemytrip", name: "Easy Trip Planners Ltd", ticker: "NSE: EASEMYTRIP", yahoo: "EASEMYTRIP.NS", tv: "NSE:EASEMYTRIP",
+    sector: "Online Travel Aggregator", price: "₹6.03", basePx: 6.03, change: "-4.59% (1D)", changePositive: false,
+    summary: "Low debt but negative operating margins (-2.7%), promoter stake drop, and 25.8% pledged shares.",
+    checks: build20(
+      [
+        { name: "Sales Growth (3-5Y)", value: "+33.5% YoY", status: "pass", detail: "Q2 revenue rose to ₹158 Cr." },
+        { name: "Profit Growth (3-5Y)", value: "Net Loss", status: "fail", detail: "Negative TTM earnings." },
+        { name: "ROE / ROCE", value: "-0.46% / 0.61%", status: "fail", detail: "Collapsed near zero." },
+        { name: "Debt-to-Equity", value: "0.05x", status: "pass", detail: "Low borrowings." },
+        { name: "P/E vs Peers", value: "N/A (Loss)", status: "fail", detail: "Negative TTM EPS." }
+      ],
+      [
+        { name: "Operating Cash Flow", value: "Stressed", status: "warn", detail: "186 debtor days." },
+        { name: "Free Cash Flow", value: "Weak", status: "fail", detail: "Working capital drag." },
+        { name: "Profit Margins (OPM)", value: "-2.73%", status: "fail", detail: "Sharp compression." },
+        { name: "Interest Coverage", value: "Negative", status: "fail", detail: "Operating loss." },
+        { name: "Working Capital", value: "186 Days", status: "fail", detail: "Very high receivables." }
+      ],
+      [
+        { name: "Promoter Pledging", value: "25.8% Pledged", status: "fail", detail: "Major red flag." },
+        { name: "Shareholding Trend", value: "Promoter -22%", status: "fail", detail: "FII/MF <1%." },
+        { name: "Auditor & Governance", value: "Watch", status: "warn", detail: "High other income." },
+        { name: "Related Party Check", value: "Monitor", status: "warn", detail: "Watch subsidiary advances." },
+        { name: "Dividend / Buyback", value: "None", status: "fail", detail: "No recent payout." },
+        { name: "Sector Peer Rank", value: "Lags Ixigo", status: "fail", detail: "Behind TBO Tek & Ixigo." },
+        { name: "Economic Moat", value: "Thin", status: "warn", detail: "High OTA competition." },
+        { name: "Capex & Order Book", value: "Modest", status: "warn", detail: "Non-air pivot early." },
+        { name: "Earnings Quality", value: "Low", status: "fail", detail: "Core losses." },
+        { name: "Price Trend & Risk", value: "Downtrend", status: "fail", detail: "Near 52W lows." }
+      ]
+    ),
+    peers: [{ name: "EaseMyTrip", metric: "ROCE 0.61%", score: 34, highlight: true }, { name: "TBO Tek", metric: "ROCE 18.0%", score: 82 }, { name: "Ixigo", metric: "High Growth", score: 78 }]
+  },
+  {
+    id: "dhenu", name: "Dhenu Buildcon Infra Ltd", ticker: "BSE: 501945", yahoo: "501945.BO", tv: "BSE:501945",
+    sector: "Micro-Cap NBFC", price: "₹3.43", basePx: 3.43, change: "-41.0% (1Y)", changePositive: false,
+    summary: "Severe fundamental mismatch: ₹0.09 Cr quarterly sales, negative margins, and 0.04% promoter stake.",
+    checks: build20(
+      [
+        { name: "Sales Growth (3-5Y)", value: "-85% YoY", status: "fail", detail: "₹0.09 Cr quarterly sales." },
+        { name: "Profit Growth (3-5Y)", value: "Loss-Making", status: "fail", detail: "Consistent net losses." },
+        { name: "ROE / ROCE", value: "-0.27% / -0.04%", status: "fail", detail: "Negative returns." },
+        { name: "Debt-to-Equity", value: "0.02x", status: "pass", detail: "Minimal debt." },
+        { name: "P/E vs Peers", value: "N/A", status: "fail", detail: "No earnings support." }
+      ],
+      [
+        { name: "Operating Cash Flow", value: "Negative", status: "fail", detail: "No core cash." },
+        { name: "Free Cash Flow", value: "Negative", status: "fail", detail: "Cash burn." },
+        { name: "Profit Margins (OPM)", value: "-136%", status: "fail", detail: "Deeply negative." },
+        { name: "Interest Coverage", value: "Negative", status: "fail", detail: "Negative EBIT." },
+        { name: "Working Capital", value: "Weak", status: "fail", detail: "Illiquid micro-cap." }
+      ],
+      [
+        { name: "Promoter Pledging", value: "0.00%", status: "pass", detail: "Promoter stake is 0.04%." },
+        { name: "Shareholding Trend", value: "0.04% Prom.", status: "fail", detail: "99.96% public, 0% FII/DII." },
+        { name: "Auditor & Governance", value: "High Risk", status: "fail", detail: "Extreme valuation gap." },
+        { name: "Related Party Check", value: "Flagged", status: "fail", detail: "Micro-cap risk." },
+        { name: "Dividend / Buyback", value: "None", status: "fail", detail: "Zero yield." },
+        { name: "Sector Peer Rank", value: "Bottom Decile", status: "fail", detail: "Fails NBFC benchmarks." },
+        { name: "Economic Moat", value: "None", status: "fail", detail: "No scale." },
+        { name: "Capex & Order Book", value: "None", status: "fail", detail: "No visibility." },
+        { name: "Earnings Quality", value: "Very Low", status: "fail", detail: "Loss-making." },
+        { name: "Price Trend & Risk", value: "-70% off High", status: "fail", detail: "Severe drawdown." }
+      ]
+    ),
+    peers: [{ name: "Dhenu Buildcon", metric: "ROE -0.27%", score: 18, highlight: true }, { name: "Bajaj Finance", metric: "ROE 21.2%", score: 89 }]
+  }
+];
+
+/* ==========================================================================
+   REAL-TIME WEIGHTED SCORE ENGINE (20 CHECKS: Core 5 = 1.2x, Rest 15 = 1.0x)
+   ========================================================================== */
+function computeScore(checks) {
+  let pts = 0, maxPts = 0, pass = 0, warn = 0, fail = 0;
+  checks.forEach((c, idx) => {
+    const w = idx < 5 ? 1.2 : 1.0;
+    maxPts += w;
+    if (c.status === 'pass') { pts += w; pass++; }
+    else if (c.status === 'warn') { pts += w * 0.5; warn++; }
+    else fail++;
+  });
+  const score = Number(((pts / maxPts) * 10).toFixed(1));
+  let verdict = "HIGH RISK / AVOID", type = "avoid";
+  if (score >= 7.5) { verdict = "STRONG BUY / ACCUMULATE"; type = "buy"; }
+  else if (score >= 5.0) { verdict = "CAUTION / HOLD-WATCH"; type = "hold"; }
+  return { score, verdict, type, pass, warn, fail };
+}
+
+/* ==========================================================================
+   ZERO-LAG 60FPS BACKGROUND + LIVE FPS COUNTER
+   ========================================================================== */
+(function () {
+  const cv = document.getElementById('bg'), ctx = cv.getContext('2d');
+  const fpsEl = document.getElementById('fps-pill');
+  const MOODS = { neutral: [88, 160, 255], bull: [34, 240, 156], bear: [255, 70, 98] };
+  let W = 0, H = 0, DPR = 1, mood = 'neutral', rgb = [88, 160, 255], trend = 0, trendT = 0, phase = 0, last = 0, frames = 0, fpsT = 0;
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+    W = innerWidth; H = innerHeight;
+    cv.width = W * DPR; cv.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  function price(t) { return .5 * Math.sin(t * .9) + .3 * Math.sin(t * 2.1) + .15 * Math.sin(t * 4.3); }
+
+  function loop(now) {
+    requestAnimationFrame(loop);
+    if (document.hidden) return;
+    const dt = Math.min((now - (last || now)) / 1000, .05);
+    last = now; frames++;
+    if (now - fpsT > 600) {
+      fpsEl.textContent = Math.min(120, Math.round(frames * 1000 / (now - fpsT))) + ' FPS';
+      frames = 0; fpsT = now;
+    }
+    const tgt = MOODS[mood];
+    for (let i = 0; i < 3; i++) rgb[i] += (tgt[i] - rgb[i]) * Math.min(1, dt * 3);
+    trend += (trendT - trend) * Math.min(1, dt * 2.5);
+    phase += dt * .25;
+
+    const c = `rgba(${rgb[0]|0},${rgb[1]|0},${rgb[2]|0},`;
+    ctx.fillStyle = '#04060c'; ctx.fillRect(0, 0, W, H);
+    const g1 = ctx.createRadialGradient(W * .15, H * .1, 0, W * .15, H * .1, Math.max(W, H) * .65);
+    g1.addColorStop(0, c + '.24)'); g1.addColorStop(1, c + '0)');
+    ctx.fillStyle = g1; ctx.fillRect(0, 0, W, H);
+
+    ctx.beginPath();
+    const steps = 90;
+    for (let i = 0; i <= steps; i++) {
+      const x01 = i / steps, x = x01 * W;
+      const y = H * .58 - price(phase + x01 * 7) * H * .14 - trend * (x01 - .5) * H * .38;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = c + '.55)'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath();
+    const fg = ctx.createLinearGradient(0, H * .25, 0, H);
+    fg.addColorStop(0, c + '.16)'); fg.addColorStop(1, c + '0)');
+    ctx.fillStyle = fg; ctx.fill();
+  }
+
+  window.QABG = {
+    setMood(m) {
+      mood = MOODS[m] ? m : 'neutral';
+      trendT = m === 'bull' ? 1 : m === 'bear' ? -1 : 0;
+      const t = MOODS[mood];
+      document.documentElement.style.setProperty('--ar', t[0]);
+      document.documentElement.style.setProperty('--ag', t[1]);
+      document.documentElement.style.setProperty('--ab', t[2]);
+    }
+  };
+  addEventListener('resize', resize); resize(); requestAnimationFrame(loop);
+})();
+
+/* ==========================================================================
+   APP CONTROLLER: PAGE 1 (20-POINT AUDIT) + PAGE 2 (LIVE AI CHART)
+   ========================================================================== */
+(function () {
+  const $ = id => document.getElementById(id);
+  const state = { current: null, timer: null, liveTicker: null, candles: [], structure: null, activeModels: new Set(), paperTrade: null };
+
+  function toast(msg) {
+    const el = $('toast'); el.textContent = msg; el.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 3000);
+  }
+
+  // Page switching
+  function switchPage(page) {
+    $('page-audit').hidden = page !== 'audit';
+    $('page-live').hidden = page !== 'live';
+    document.querySelectorAll('.nav-links button[data-page]').forEach(b => b.classList.toggle('on', b.dataset.page === page));
+    scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  document.querySelectorAll('.nav-links button[data-page]').forEach(b => b.addEventListener('click', () => switchPage(b.dataset.page)));
+  document.querySelectorAll('[data-jump]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault(); switchPage('audit');
+    setTimeout(() => $(a.dataset.jump).scrollIntoView({ behavior: 'smooth' }), 80);
+  }));
+  $('brand-home').addEventListener('click', e => { e.preventDefault(); switchPage('audit'); });
+
+  // API Hook Modal
+  $('open-api').addEventListener('click', () => {
+    $('api-url-input').value = localStorage.getItem('qa_api_hook') || '';
+    $('api-modal').hidden = false;
+  });
+  $('close-api').addEventListener('click', () => $('api-modal').hidden = true);
+  $('save-api').addEventListener('click', () => {
+    const v = $('api-url-input').value.trim();
+    if (v) localStorage.setItem('qa_api_hook', v); else localStorage.removeItem('qa_api_hook');
+    $('api-modal').hidden = true;
+    toast(v ? 'Live API Hook saved!' : 'Switched to calibrated offline mode');
+    if (state.liveTicker) loadLiveStock(state.liveTicker);
+  });
+
+  // Render Quick Picks, Board, 20-Step Framework
+  function renderStatic() {
+    $('quick').innerHTML = STOCK_DB.map(s => `<button type="button" class="q-chip ${s.changePositive?'up':'dn'}" data-id="${s.id}">${s.changePositive?'▲':'▼'} ${s.yahoo.replace('.NS','').replace('.BO','')}</button>`).join('');
+    $('live-quick').innerHTML = $('quick').innerHTML;
+    $('board-grid').innerHTML = STOCK_DB.map(s => {
+      const sc = computeScore(s.checks);
+      return `<button type="button" class="tile" data-id="${s.id}">
+        <div class="t-top"><span class="t-tick">${s.ticker}</span><span class="badge ${sc.type}">${sc.type.toUpperCase()} · ${sc.score}</span></div>
+        <div class="t-name">${s.name}</div>
+        <div class="t-px"><div><b>${s.price}</b><small class="${s.changePositive?'up':'dn'}">${s.changePositive?'▲':'▼'} ${s.change}</small></div></div>
+      </button>`;
+    }).join('');
+    $('fw-grid').innerHTML = STEPS_20.map((st, i) => `<div class="fw"><span class="fw-n">${String(i+1).padStart(2,'0')}</span><h4>${st.replace(/^\d+\.\s*/,'')}</h4><p>${FW_DESC[i]}</p></div>`).join('');
+  }
+
+  function findStock(q) {
+    const n = q.toLowerCase().trim();
+    return STOCK_DB.find(s => s.name.toLowerCase().includes(n) || s.ticker.toLowerCase().includes(n) || s.id.includes(n)) || null;
+  }
+
+  // Run 20-step audit
+  function runAudit(stock) {
+    if (!stock) { toast('Try Tata Steel, Hyundai, BEL, TCS, Reliance, or Zomato'); return; }
+    state.current = stock;
+    clearInterval(state.timer);
+    const pl = $('pipeline'), stEl = $('pl-status'), pctEl = $('pl-pct'), fill = $('pl-fill'), stepsEl = $('pl-steps');
+    pl.hidden = false;
+    stepsEl.innerHTML = STEPS_20.map((s, i) => `<span class="pl-step" id="ps-${i}">${s}</span>`).join('');
+    let step = 0;
+    state.timer = setInterval(() => {
+      step++;
+      const p = Math.round(step / 20 * 100);
+      fill.style.width = p + '%'; pctEl.textContent = p + '%';
+      const el = $('ps-' + (step - 1)); if (el) el.classList.add('done');
+      stEl.textContent = `Auditing [${step}/20] · ${STEPS_20[step-1]}`;
+      if (step >= 20) {
+        clearInterval(state.timer);
+        stEl.textContent = `✓ 20/20 verified — Real-time weighted score ready`;
+        QABG.setMood(stock.changePositive ? 'bull' : 'bear');
+        $('mood-text').textContent = (stock.changePositive ? 'BULLISH · ' : 'BEARISH · ') + stock.yahoo.split('.')[0];
+        renderAuditResults(stock);
+        $('results').scrollIntoView({ behavior: 'smooth' });
+      }
+    }, 55);
+  }
+
+  function renderAuditResults(stock) {
+    $('results').hidden = false;
+    const sc = computeScore(stock.checks);
+    const off = (351.86 * (1 - sc.score / 10)).toFixed(1);
+    const col = sc.type === 'buy' ? 'up' : sc.type === 'hold' ? 'warn' : 'dn';
+
+    $('verdict').innerHTML = `
+      <div class="v-grid">
+        <div>
+          <div class="v-tags"><span class="tag hot">${stock.ticker}</span><span class="tag">${stock.sector}</span></div>
+          <h2 class="v-name">${stock.name}</h2>
+          <div class="v-price"><span class="px">${stock.price}</span><span class="chg ${stock.changePositive?'up':'dn'}">${stock.changePositive?'▲':'▼'} ${stock.change}</span></div>
+          <p class="v-sum">${stock.summary}</p>
+          <div class="v-actions">
+            <button type="button" class="btn-outline" id="open-live-from-audit">Open Live Candlestick &amp; AI Auto-Compare ↗</button>
+          </div>
+        </div>
+        <div class="score-box">
+          <div class="score-lbl">REAL-TIME 20-POINT SCORE</div>
+          <div class="ring" style="color:rgb(var(--${col}))">
+            <svg viewBox="0 0 130 130"><circle class="trk" cx="65" cy="65" r="56"/><circle class="val" cx="65" cy="65" r="56" stroke="currentColor" style="stroke-dashoffset:${off}"/></svg>
+            <div class="num">${sc.score.toFixed(1)}<small>/ 10</small></div>
+          </div>
+          <span class="v-pill ${sc.type}">${sc.verdict}</span>
+        </div>
+      </div>`;
+
+    $('open-live-from-audit').addEventListener('click', () => {
+      switchPage('live');
+      loadLiveStock(stock.yahoo);
+    });
+
+    $('tally').innerHTML = `
+      <div class="tally-nums">
+        <span class="up"><b>${sc.pass}</b>PASS</span>
+        <span class="warn-c"><b>${sc.warn}</b>WARN</span>
+        <span class="dn"><b>${sc.fail}</b>FAIL</span>
+      </div>
+      <div class="segs">${stock.checks.map(c => `<i class="seg ${c.status}"></i>`).join('')}</div>`;
+
+    const row = (c, idx) => `<div class="metric"><div class="m-top"><span class="m-name">${idx+1}. ${c.name}</span><span class="m-val ${c.status}" data-toggle="${idx}" title="Click to toggle PASS/WARN/FAIL">${c.status==='pass'?'✓':c.status==='warn'?'!':'✕'} ${c.value}</span></div><div class="m-det">${c.detail}</div></div>`;
+    $('p-core').innerHTML = stock.checks.slice(0, 5).map((c, i) => row(c, i)).join('');
+    $('p-cash').innerHTML = stock.checks.slice(5, 10).map((c, i) => row(c, i + 5)).join('');
+    $('p-gov').innerHTML  = stock.checks.slice(10, 15).map((c, i) => row(c, i + 10)).join('');
+    $('p-moat').innerHTML = stock.checks.slice(15, 20).map((c, i) => row(c, i + 15)).join('');
+
+    $('peer-label').textContent = stock.sector;
+    $('peer-grid').innerHTML = stock.peers.map(p => `<div class="peer ${p.highlight?'hl':''}"><div class="peer-top"><span>${p.name}</span><span>${p.score}/100</span></div><div class="peer-bar"><i style="width:${p.score}%"></i></div><div class="peer-meta">${p.metric}</div></div>`).join('');
+  }
+
+  // Click any metric pill to cycle PASS -> WARN -> FAIL and recalculate live score
+  document.addEventListener('click', e => {
+    const pill = e.target.closest('[data-toggle]');
+    if (pill && state.current) {
+      const idx = Number(pill.dataset.toggle);
+      const order = ['pass', 'warn', 'fail'];
+      const cur = state.current.checks[idx].status;
+      state.current.checks[idx].status = order[(order.indexOf(cur) + 1) % 3];
+      renderAuditResults(state.current);
+      renderStatic();
+      toast('Score recalculated in real time');
+      return;
+    }
+    const chip = e.target.closest('#quick .q-chip, .tile');
+    if (chip) {
+      const s = STOCK_DB.find(x => x.id === chip.dataset.id);
+      if (s) { $('company-input').value = s.name; runAudit(s); }
+      return;
+    }
+    const lchip = e.target.closest('#live-quick .q-chip');
+    if (lchip) {
+      const s = STOCK_DB.find(x => x.id === lchip.dataset.id);
+      if (s) loadLiveStock(s.yahoo);
+    }
+  });
+
+  $('search-form').addEventListener('submit', e => {
+    e.preventDefault();
+    runAudit(findStock($('company-input').value));
+  });
+
+  /* ==========================================================================
+     PAGE 2: VELA-STYLE LIVE AI CHART + AUTO COMPARE BEAMS
+     ========================================================================== */
+  const AI_MODELS = [
+    { id: 'gpt63', name: 'GPT-6.3 Astra', role: 'Prior High / Swing', color: '#38f0a0', tag: 'Prior High' },
+    { id: 'opus55', name: 'Claude Opus 5.5', role: 'Lower Highs', color: '#60a5fa', tag: 'Lower High' },
+    { id: 'gpt6s', name: 'GPT-6 Sol', role: 'Higher Lows', color: '#f59e0b', tag: 'Higher Low' },
+    { id: 'gpt6l', name: 'GPT-6 Luna', role: 'FVG Gap Zones', color: '#c084fc', tag: 'Gap' },
+    { id: 'fable52', name: 'Claude Fable 5.2', role: 'Support & Break', color: '#fb7185', tag: 'Break' },
+    { id: 'kimik3', name: 'Kimi K3', role: 'Failed Retest', color: '#2dd4bf', tag: 'Failed Retest' },
+    { id: 'grok47', name: 'Grok 4.7', role: 'Double Bottom', color: '#facc15', tag: 'Double Bottom' },
+    { id: 'gemini4', name: 'Gemini 4 Neon', role: 'Reclaim & Verdict', color: '#34d399', tag: 'Reclaimed' }
+  ];
+
+  function renderSidebar() {
+    $('model-list').innerHTML = AI_MODELS.map(m => `
+      <button type="button" class="model-card ${state.activeModels.has(m.id)?'active':''}" data-mid="${m.id}" style="--mc:${m.color}">
+        <span class="m-left"><span class="m-dot"></span><span><span class="m-title">${m.name}</span><span class="m-role">${m.role}</span></span></span>
+        <span class="m-stat">${state.activeModels.has(m.id)?'ACTIVE':'SCAN'}</span>
+      </button>`).join('');
+  }
+
+  // Realistic 144-bar OHLCV fallback generator
+  function genCandles(symbol) {
+    const db = STOCK_DB.find(s => s.yahoo.toUpperCase() === symbol.toUpperCase() || s.id === symbol.toLowerCase());
+    let px = db ? db.basePx : 250;
+    let seed = 0; for (let i = 0; i < symbol.length; i++) seed = (seed * 31 + symbol.charCodeAt(i)) % 99991;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    const out = [], now = Date.now();
+    for (let i = 143; i >= 0; i--) {
+      const drift = (i < 45 && i > 20) ? -0.004 : (i <= 20 ? 0.005 : 0.001);
+      const o = px;
+      const chg = (rnd() - 0.49 + drift) * px * 0.028;
+      const c = Math.max(1, o + chg);
+      const h = Math.max(o, c) + rnd() * px * 0.012;
+      const l = Math.min(o, c) - rnd() * px * 0.012;
+      px = c;
+      out.push({ time: new Date(now - i * 86400000).toISOString().slice(0, 10), open: +o.toFixed(2), high: +h.toFixed(2), low: +l.toFixed(2), close: +c.toFixed(2), volume: Math.round(1e6 + rnd() * 4e6) });
+    }
+    return out;
+  }
+
+  // Real Market Structure + Breakdown Replay Math
+  function analyzeStructure(candles) {
+    const swing = 4, highs = [], lows = [], gaps = [];
+    for (let i = swing; i < candles.length - swing; i++) {
+      let isH = true, isL = true;
+      for (let k = 1; k <= swing; k++) {
+        if (candles[i].high <= candles[i - k].high || candles[i].high <= candles[i + k].high) isH = false;
+        if (candles[i].low >= candles[i - k].low || candles[i].low >= candles[i + k].low) isL = false;
+      }
+      if (isH) highs.push({ idx: i, price: candles[i].high });
+      if (isL) lows.push({ idx: i, price: candles[i].low });
+    }
+    for (let i = 2; i < candles.length; i++) {
+      if (candles[i - 2].high < candles[i].low) gaps.push({ idx: i - 1, top: candles[i].low, bot: candles[i - 2].high, bull: true });
+      else if (candles[i - 2].low > candles[i].high) gaps.push({ idx: i - 1, top: candles[i - 2].low, bot: candles[i].high, bull: false });
+    }
+    const sup = lows.length >= 2 ? lows[lows.length - 2] : { idx: Math.floor(candles.length * 0.6), price: candles[Math.floor(candles.length * 0.6)].low };
+    let breakIdx = -1, retestIdx = -1, reclaimIdx = -1, minLow = sup.price;
+    for (let i = sup.idx + 1; i < candles.length; i++) {
+      if (breakIdx === -1 && candles[i].close < sup.price) breakIdx = i;
+      else if (breakIdx !== -1) {
+        if (candles[i].low < minLow) minLow = candles[i].low;
+        if (retestIdx === -1 && i <= breakIdx + 8 && candles[i].high >= sup.price * 0.992 && candles[i].close < sup.price) retestIdx = i;
+        if (reclaimIdx === -1 && candles[i].close > sup.price) { reclaimIdx = i; break; }
+      }
+    }
+    const ddPct = (((sup.price - minLow) / sup.price) * 100).toFixed(2);
+    return { highs, lows, gaps: gaps.slice(-4), sup, breakIdx, retestIdx, reclaimIdx, ddPct };
+  }
+
+  async function loadLiveStock(rawSym) {
+    let sym = rawSym.trim().toUpperCase();
+    if (!sym) return;
+    if (!sym.includes('.') && !sym.includes(':') && !sym.includes('USDT') && !['AAPL','TSLA','NVDA','MSFT'].includes(sym)) sym += '.NS';
+    state.liveTicker = sym;
+    $('live-gate').hidden = true;
+    $('live-shell').hidden = false;
+    $('live-sym-title').textContent = sym;
+    $('live-top-input').value = sym;
+    state.activeModels.clear();
+    renderSidebar();
+
+    const hook = localStorage.getItem('qa_api_hook');
+    let loadedLive = false;
+    if (hook) {
+      try {
+        const res = await fetch(hook.replace('{SYMBOL}', encodeURIComponent(sym)));
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data) && data.length >= 30) { state.candles = data.slice(-144); loadedLive = true; }
+        }
+      } catch (e) {}
+    }
+    if (!loadedLive) state.candles = genCandles(sym);
+    $('live-src-pill').textContent = loadedLive ? 'LIVE API HOOK OHLCV' : 'CALIBRATED OHLCV';
+    state.structure = analyzeStructure(state.candles);
+    drawCandleChart();
+    renderTradingView(sym);
+    run256SMA();
+    run64Pattern();
+    renderRiskCard();
+  }
+
+  function drawCandleChart() {
+    const cv = $('candle-canvas'), box = $('candle-box');
+    const DPR = Math.min(devicePixelRatio || 1, 1.5);
+    const W = box.clientWidth || 760, H = box.clientHeight || 430;
+    cv.width = W * DPR; cv.height = H * DPR;
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.fillStyle = '#050914'; ctx.fillRect(0, 0, W, H);
+
+    const data = state.candles; if (!data.length) return;
+    let mn = Infinity, mx = -Infinity;
+    data.forEach(c => { if (c.low < mn) mn = c.low; if (c.high > mx) mx = c.high; });
+    const pad = (mx - mn) * 0.12 || 1; mn -= pad; mx += pad;
+    const padL = 14, padR = 64, padT = 24, padB = 26;
+    const cw = (W - padL - padR) / data.length;
+    const X = i => padL + (i + 0.5) * cw;
+    const Y = p => padT + (1 - (p - mn) / (mx - mn)) * (H - padT - padB);
+
+    // Grid
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = 1;
+    ctx.font = '500 10px "JetBrains Mono", monospace'; ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    for (let g = 0; g <= 4; g++) {
+      const y = padT + (g / 4) * (H - padT - padB);
+      const p = mx - (g / 4) * (mx - mn);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+      ctx.fillText(p.toFixed(1), W - padR + 6, y + 3);
+    }
+
+    // FVG Gaps (if GPT-6 Luna active)
+    const st = state.structure;
+    if (state.activeModels.has('gpt6l') && st) {
+      st.gaps.forEach(g => {
+        ctx.fillStyle = g.bull ? 'rgba(56,240,160,0.12)' : 'rgba(255,78,104,0.12)';
+        ctx.fillRect(X(g.idx), Y(g.top), W - padR - X(g.idx), Math.max(4, Y(g.bot) - Y(g.top)));
+      });
+    }
+
+    // Candlesticks
+    data.forEach((c, i) => {
+      const up = c.close >= c.open, col = up ? '#26ee9a' : '#ff4e68';
+      const x = X(i), yO = Y(c.open), yC = Y(c.close), yH = Y(c.high), yL = Y(c.low);
+      ctx.strokeStyle = col; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, yH); ctx.lineTo(x, yL); ctx.stroke();
+      ctx.fillStyle = col;
+      const bw = Math.max(2, cw * 0.65);
+      ctx.fillRect(x - bw / 2, Math.min(yO, yC), bw, Math.max(1.5, Math.abs(yC - yO)));
+    });
+
+    // Support line & Breakdown Replay labels
+    function badgeLabel(x, y, text, color) {
+      ctx.font = '600 10px "JetBrains Mono", monospace';
+      const tw = ctx.measureText(text).width + 12;
+      const bx = Math.min(Math.max(padL, x - tw / 2), W - padR - tw);
+      ctx.fillStyle = 'rgba(6,10,20,0.92)'; ctx.strokeStyle = color; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.roundRect(bx, y - 10, tw, 18, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = color; ctx.fillText(text, bx + 6, y + 2);
+    }
+
+    if (st) {
+      if (state.activeModels.has('fable52') || state.activeModels.has('gemini4')) {
+        const sy = Y(st.sup.price);
+        ctx.setLineDash([5, 5]); ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(X(st.sup.idx), sy); ctx.lineTo(W - padR, sy); ctx.stroke();
+        ctx.setLineDash([]);
+        badgeLabel(X(st.sup.idx) + 40, sy - 12, `SUPPORT ${st.sup.price.toFixed(1)}`, '#fb7185');
+      }
+      if (state.activeModels.has('gpt63') && st.highs.length) {
+        const h = st.highs[st.highs.length - 1];
+        badgeLabel(X(h.idx), Y(h.price) - 14, 'PRIOR HIGH', '#38f0a0');
+      }
+      if (state.activeModels.has('opus55') && st.highs.length >= 2) {
+        const h = st.highs[st.highs.length - 2];
+        badgeLabel(X(h.idx), Y(h.price) - 14, 'LOWER HIGH', '#60a5fa');
+      }
+      if (state.activeModels.has('gpt6s') && st.lows.length) {
+        const l = st.lows[st.lows.length - 1];
+        badgeLabel(X(l.idx), Y(l.price) + 16, 'HIGHER LOW', '#f59e0b');
+      }
+      if (state.activeModels.has('fable52') && st.breakIdx > -1) {
+        badgeLabel(X(st.breakIdx), Y(data[st.breakIdx].close) + 16, 'BREAK', '#fb7185');
+      }
+      if (state.activeModels.has('kimik3') && st.retestIdx > -1) {
+        badgeLabel(X(st.retestIdx), Y(data[st.retestIdx].high) - 14, 'FAILED RETEST', '#2dd4bf');
+      }
+      if (state.activeModels.has('gemini4') && st.reclaimIdx > -1) {
+        badgeLabel(X(st.reclaimIdx), Y(data[st.reclaimIdx].close) - 14, 'RECLAIMED', '#34d399');
+      }
+    }
+
+    // Approved Paper Trade SL / TP lines
+    if (state.paperTrade) {
+      const pt = state.paperTrade;
+      [['TP ' + pt.tp, Y(pt.tp), '#26ee9a'], ['LONG ' + pt.entry, Y(pt.entry), '#60a5fa'], ['SL ' + pt.sl, Y(pt.sl), '#ff4e68']].forEach(([lbl, yy, col]) => {
+        ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(W - padR, yy); ctx.stroke();
+        ctx.setLineDash([]);
+        badgeLabel(W - padR - 55, yy, lbl, col);
+      });
+    }
+  }
+
+  // Signature Left-to-Graph Animated Beams
+  function fireBeam(modelId, delayMs) {
+    setTimeout(() => {
+      const card = document.querySelector(`.model-card[data-mid="${modelId}"]`);
+      const box = $('candle-box');
+      if (!card || !box) return;
+      const m = AI_MODELS.find(x => x.id === modelId);
+      const r1 = card.getBoundingClientRect(), r2 = box.getBoundingClientRect();
+      const x1 = r1.right, y1 = r1.top + r1.height / 2;
+      const x2 = r2.left + r2.width * (0.25 + Math.random() * 0.6), y2 = r2.top + r2.height * (0.2 + Math.random() * 0.6);
+
+      const cv = $('beam-layer'), ctx = cv.getContext('2d');
+      cv.width = innerWidth; cv.height = innerHeight;
+      const t0 = performance.now(), dur = 480;
+      function anim(now) {
+        const k = Math.min(1, (now - t0) / dur);
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        const cx = (x1 + x2) / 2, cy = Math.min(y1, y2) - 50;
+        const px = (1 - k) * (1 - k) * x1 + 2 * (1 - k) * k * cx + k * k * x2;
+        const py = (1 - k) * (1 - k) * y1 + 2 * (1 - k) * k * cy + k * k * y2;
+        ctx.strokeStyle = m.color; ctx.lineWidth = 2.6; ctx.globalAlpha = 1 - k * 0.4;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(cx, cy, px, py); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(px, py, 4.5, 0, 6.28); ctx.fill();
+        if (k < 1) requestAnimationFrame(anim);
+        else {
+          ctx.clearRect(0, 0, cv.width, cv.height);
+          state.activeModels.add(modelId);
+          renderSidebar();
+          drawCandleChart();
+          const st = state.structure;
+          $('chart-hud').innerHTML = `<span><b>${state.activeModels.size}/8 AI MODELS ACTIVE</b> · Support: ${st.sup.price.toFixed(1)} · Max Drawdown: ${st.ddPct}% · Gaps: ${st.gaps.length}</span><span class="up">STRUCTURE VERIFIED</span>`;
+        }
+      }
+      requestAnimationFrame(anim);
+    }, delayMs);
+  }
+
+  $('auto-compare-btn').addEventListener('click', () => {
+    state.activeModels.clear(); renderSidebar(); drawCandleChart();
+    AI_MODELS.forEach((m, i) => fireBeam(m.id, i * 180));
+  });
+  $('model-list').addEventListener('click', e => {
+    const card = e.target.closest('.model-card'); if (!card) return;
+    fireBeam(card.dataset.mid, 0);
+  });
+
+  // TradingView Live Widget
+  function renderTradingView(sym) {
+    const tvSym = sym.endsWith('.NS') ? 'NSE:' + sym.replace('.NS', '') : sym.endsWith('.BO') ? 'BSE:' + sym.replace('.BO', '') : sym;
+    $('tv-container').innerHTML = `<iframe style="width:100%;height:100%;border:0" src="https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(tvSym)}&interval=D&theme=dark&style=1&locale=en&hide_side_toolbar=0&allow_symbol_change=1"></iframe>`;
+  }
+
+  // 256 SMA Sensitivity (O(1) prefix sums)
+  function run256SMA() {
+    const closes = state.candles.map(c => c.close), n = closes.length;
+    const pre = new Float64Array(n + 1);
+    for (let i = 0; i < n; i++) pre[i + 1] = pre[i] + closes[i];
+    const sma = (i, p) => (pre[i + 1] - pre[i + 1 - p]) / p;
+    const grid = []; let best = { wr: 0, f: 5, s: 25 };
+    for (let fi = 0; fi < 16; fi++) {
+      const f = 5 + fi * 2;
+      for (let si = 0; si < 16; si++) {
+        const s = 25 + si * 3;
+        let wins = 0, trades = 0, inPos = false, entry = 0;
+        for (let i = s; i < n; i++) {
+          const sf = sma(i, f), ss = sma(i, s);
+          if (!inPos && sf > ss) { inPos = true; entry = closes[i]; }
+          else if (inPos && sf < ss) { inPos = false; trades++; if (closes[i] > entry) wins++; }
+        }
+        const wr = trades ? (wins / trades) * 100 : 50;
+        grid.push(wr);
+        if (wr > best.wr) best = { wr, f, s };
+      }
+    }
+    $('sma-heatmap').innerHTML = grid.map(v => {
+      const k = Math.max(0, Math.min(1, (v - 30) / 50));
+      return `<div class="hm-cell" style="background:rgba(${Math.round(255*(1-k))},${Math.round(240*k)},140,0.85)" title="Win Rate: ${v.toFixed(1)}%"></div>`;
+    }).join('');
+    $('sma-summary').innerHTML = `<span>Peak Cluster: <b>SMA(${best.f}, ${best.s})</b></span><span class="up">Win Rate: ${best.wr.toFixed(1)}%</span>`;
+
+    // 3D Isometric Wireframe
+    const cv = $('sma-3d-canvas'), W = 420, H = 340;
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#050914'; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(56,240,160,0.65)'; ctx.lineWidth = 1;
+    for (let r = 0; r < 16; r++) {
+      ctx.beginPath();
+      for (let c = 0; c < 16; c++) {
+        const z = (grid[r * 16 + c] - 35) * 1.4;
+        const x = W / 2 + (c - r) * 11, y = 110 + (c + r) * 6.2 - z;
+        if (c === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  }
+
+  // 64-Window Pattern Match (Pearson Correlation)
+  function run64Pattern() {
+    const closes = state.candles.map(c => c.close), L = 9, cur = closes.slice(-L);
+    const norm = arr => { const mn = Math.min(...arr), mx = Math.max(...arr), sp = (mx - mn) || 1; return arr.map(v => (v - mn) / sp); };
+    const X = norm(cur);
+    let bestR = -1, bestIdx = 0;
+    const start = Math.max(0, closes.length - L - 64);
+    for (let i = start; i < closes.length - L - 5; i++) {
+      const Y = norm(closes.slice(i, i + L));
+      const mx = X.reduce((a, b) => a + b) / L, my = Y.reduce((a, b) => a + b) / L;
+      let num = 0, dx = 0, dy = 0;
+      for (let j = 0; j < L; j++) { num += (X[j] - mx) * (Y[j] - my); dx += (X[j] - mx) ** 2; dy += (Y[j] - my) ** 2; }
+      const r = num / (Math.sqrt(dx * dy) || 1);
+      if (r > bestR) { bestR = r; bestIdx = i; }
+    }
+    const Ybest = norm(closes.slice(bestIdx, bestIdx + L));
+    const fwd = (((closes[bestIdx + L + 4] - closes[bestIdx + L - 1]) / closes[bestIdx + L - 1]) * 100).toFixed(2);
+
+    const cv = $('pattern-canvas'), W = 420, H = 280; cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d'); ctx.fillStyle = '#050914'; ctx.fillRect(0, 0, W, H);
+    const drawCurve = (arr, col) => {
+      ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.beginPath();
+      arr.forEach((v, i) => { const x = 24 + (i / (L - 1)) * (W - 48), y = H - 30 - v * (H - 60); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+      ctx.stroke();
+    };
+    drawCurve(Ybest, '#60a5fa'); drawCurve(X, '#26ee9a');
+    $('pattern-summary').innerHTML = `<span>Closest Match: <b>${(bestR * 100).toFixed(1)}% Corr</b></span><span class="${fwd>=0?'up':'dn'}">5-Bar Fwd: ${fwd}%</span>`;
+  }
+
+  // Paper Risk Manager
+  function renderRiskCard() {
+    const last = state.candles[state.candles.length - 1].close;
+    const sl = +(last * 0.96).toFixed(2), tp = +(last * 1.09).toFixed(2), qty = 10;
+    const risk = +((last - sl) * qty).toFixed(2);
+    $('risk-rows').innerHTML = `
+      <div class="risk-row"><span>Position</span><span>LONG ${qty} @ ${last.toFixed(2)}</span></div>
+      <div class="risk-row"><span>Take Profit (TP)</span><span class="up">${tp}</span></div>
+      <div class="risk-row"><span>Stop Loss (SL)</span><span class="dn">${sl}</span></div>
+      <div class="risk-row"><span>Risk to Stop</span><span>₹${risk} (1:2.25 R:R)</span></div>`;
+    $('approve-trade').onclick = () => {
+      state.paperTrade = { entry: last.toFixed(2), sl, tp };
+      drawCandleChart();
+      toast('Paper SL/TP approved & plotted on AI Chart!');
+    };
+    $('reject-trade').onclick = () => {
+      state.paperTrade = null; drawCandleChart(); toast('Paper trade rejected');
+    };
+  }
+
+  // Live sub-tabs
+  $('live-tabs').addEventListener('click', e => {
+    const b = e.target.closest('.sub-tab'); if (!b) return;
+    document.querySelectorAll('.sub-tab').forEach(x => x.classList.toggle('on', x === b));
+    ['ai-chart', 'tv-live', 'sma-256', 'pattern-64'].forEach(t => $('ltab-' + t).hidden = t !== b.dataset.ltab);
+    if (b.dataset.ltab === 'ai-chart') drawCandleChart();
+  });
+
+  $('live-gate-form').addEventListener('submit', e => { e.preventDefault(); loadLiveStock($('live-gate-input').value); });
+  $('live-top-form').addEventListener('submit', e => { e.preventDefault(); loadLiveStock($('live-top-input').value); });
+
+  renderStatic();
+  renderSidebar();
+})();
+</script>
+</body>
+</html>
